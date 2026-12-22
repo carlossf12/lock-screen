@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "carlossf12.lock-screen",
   "name": "Lock Screen",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "Carlos",
   "description": "User-owned Omarchy lock screen replacement preserving the official lock service behavior.",
   "kinds": [

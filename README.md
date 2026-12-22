@@ -1,6 +1,6 @@
 # Lock Screen
 
-Version 1.4.0
+Version 1.5.0
 
 A customizable Omarchy lock screen with secure authentication, multi-monitor
 support, and a visual wallpaper selector.
@@ -13,14 +13,30 @@ support, and a visual wallpaper selector.
 - Current Omarchy wallpaper mode
 - Custom absolute-path wallpaper mode
 - Safe fallback wallpaper
-- Visual wallpaper selector with Apply and Cancel
+- Settings with wallpaper appearance and center-widget options
+- Clock, Arc Clock, Animated Lock, or no center widget
+- Visual feedback for typing and authentication
 - Optional user-configured keyboard shortcut
 
 ## Requirements
 
-Tested with Omarchy 4.0.3-1. The plugin requires an Omarchy installation with
-shell plugin support. Quickshell and the plugin system are provided by Omarchy;
-they are not separate installation steps for a normal Omarchy system.
+Historical validation: the public v1.4.0 release was tested with Omarchy
+4.0.3-1. This records that release's environment, not a permanent compatibility
+guarantee for later plugin or host versions.
+
+For v1.5.0, the approved minimum Omarchy host baseline is
+**4.6.1-1**. Earlier Omarchy versions are unsupported by v1.5.0. Later
+versions require a compatibility review and revalidation. Quickshell and
+the plugin system come from Omarchy.
+
+v1.5.0 consumes the host-provided `omarchy-hyprland-session-lock-stranded`
+helper on PATH; it does not bundle the helper or provide a legacy recovery
+fallback. Do not activate v1.5.0 if that host dependency is missing.
+
+After a host update, compare `Service.qml` and its relative
+`FingerprintModel.js` dependency with the installed official files, review
+authentication, session-lock and recovery changes, and revalidate before
+claiming compatibility. Custom visuals remain outside Service.
 
 ## Installation
 
@@ -37,8 +53,8 @@ the normal installation flow.
 
 ## First Use / Activation
 
-Before enabling the custom lock, confirm that `omarchy.lock` is available for
-rollback:
+While the session is unlocked, confirm that `omarchy.lock` and an independent
+recovery route are available before enabling the custom lock:
 
 ```bash
 omarchy plugin list
@@ -72,29 +88,33 @@ Lock the session normally with:
 Super + Ctrl + L
 ```
 
-Open or close the wallpaper selector with:
+Open or close Settings with:
 
 ```bash
 omarchy-shell shell toggle carlossf12.lock-screen '{}'
 ```
 
-## Wallpaper Selector
+## Settings
 
-The selector provides three modes:
+The Background tab provides three modes:
 
 - **Fixed:** Misty Torii Shrine, Moonlit Mountain, Celestial Torii, or
   Synthwave Torii Sunset.
 - **Current:** uses the current Omarchy wallpaper on the next lock.
 - **Custom:** uses an absolute image path supplied by the user.
 
-Selecting a mode or preset changes only the current draft. `Apply` validates
-and persists it; `Cancel` closes the panel without changing the saved
-configuration.
+Selecting a mode, preset, appearance, or center widget changes only the current
+draft. `Apply` validates and persists it; `Cancel` closes the panel without
+changing the saved configuration. Appearance controls include fit, position,
+blur, and overlay. The Center tab offers Clock, Arc Clock, Animated Lock, and
+None. None removes the center widget. Animated Lock conceals password bullets,
+not password input. Success feedback is opportunistic and never delays unlock.
 
 ## Configurable Wallpaper
 
-The selector normally manages the runtime configuration, so manual editing is
-not required. The file is stored at:
+Settings manages the runtime configuration, so manual editing is not required.
+Legacy v1.4.0 configuration is read in memory and migrated to schema v2 on Apply.
+The file is stored at:
 
 ```text
 ~/.config/omarchy/carlossf12.lock-screen.json
@@ -104,9 +124,11 @@ Example:
 
 ```json
 {
+  "schemaVersion": 2,
   "backgroundMode": "fixed",
   "backgroundPath": "",
-  "fixedPreset": "misty-torii-shrine"
+  "fixedPreset": "misty-torii-shrine",
+  "center": { "widget": "arc-clock" }
 }
 ```
 
@@ -141,22 +163,33 @@ omarchy menu keybindings --print
 - Missing, empty, or invalid JSON falls back safely to Fixed mode and Misty.
 - An invalid or unreadable Custom path falls back to Misty.
 - Custom paths must be absolute.
-- Browse/FileDialog is not currently available; enter the absolute path.
+- Custom image paths must refer to readable images. Preview and validation are
+  available in Settings.
 - If an update or hot reload leaves the panel stale or incomplete, recover with
   `omarchy restart shell`. This is not a normal installation or activation
   step.
 
 ## Updating
 
-Update the Git-managed plugin with:
+Before updating from v1.4.0, verify Omarchy 4.6.1-1 or later has been reviewed
+for compatibility and confirm the official provider is available. The plugin
+uses the supported Omarchy update mechanism. Ensure the target version is
+available on the public repository default branch; `omarchy plugin update`
+tracks that branch and requires a clean Git-managed plugin checkout. With the
+session unlocked, disable the clone to restore the official provider, verify
+the provider, then update:
 
 ```bash
+omarchy plugin disable carlossf12.lock-screen
+omarchy plugin list
 omarchy plugin update carlossf12.lock-screen
 ```
 
-The Omarchy update command validates the updated plugin and rescans plugins
-automatically. Afterwards, run `omarchy plugin list`, open the selector, and
-perform one normal lock/unlock test.
+Confirm the list shows `omarchy.lock` enabled before updating. The update
+command validates the plugin and reloads plugin discovery. With the session
+still unlocked, enable the clone as described above, open Settings, and review
+the migrated configuration before applying changes. Verify the installed version
+and perform one normal lock/unlock test when a recovery route is available.
 
 If an Omarchy update changes the official lock implementation, confirm that
 this plugin still loads and unlocks correctly before depending on it. Use
@@ -167,23 +200,25 @@ this plugin still loads and unlocks correctly before depending on it. Use
 Use rollback if the custom plugin does not load, locking fails, an update is
 incompatible, or you want to return immediately to the official lock:
 
+Only change providers while the session is confirmed unlocked. Never disable a
+live lock client while a session lock is active. With the session unlocked:
+
 ```bash
 omarchy plugin disable carlossf12.lock-screen
-omarchy plugin enable omarchy.lock
-omarchy restart shell
 omarchy plugin list
 ```
 
 The final list should show `carlossf12.lock-screen` disabled and `omarchy.lock`
-enabled.
+enabled. If a session is locked or its state is uncertain, do not switch
+providers; use an independent recovery route and the official Omarchy recovery
+instructions. Do not assume a shell restart is safe during an active lock.
 
 ## Remove
 
-Restore the official lock before removing the plugin:
+With the session unlocked, restore the official lock before removing the plugin:
 
 ```bash
 omarchy plugin disable carlossf12.lock-screen
-omarchy plugin enable omarchy.lock
 omarchy plugin list
 omarchy plugin remove carlossf12.lock-screen
 ```
@@ -192,7 +227,20 @@ Confirm that `omarchy.lock` is enabled before running the remove command.
 Removal rescans shell plugins automatically. It does not remove the user's
 runtime configuration at `~/.config/omarchy/carlossf12.lock-screen.json`.
 
+## Validation limits
+
+Fingerprint compatibility follows the official host service. Fingerprint
+authentication, forced recovery, and suspend/resume were not operationally
+validated on the development host. Check host capabilities before relying on
+them.
+
+
 ## License
 
 This project is available under the [MIT License](LICENSE). The four bundled
 wallpaper images were generated specifically for this project.
+
+`Service.qml` and `FingerprintModel.js` are copied byte-for-byte from
+[Omarchy v4.6.1](https://github.com/omacom/omarchy/tree/v4.6.1/shell/plugins/lock)
+at `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`. Their copyright and permission
+notice are in [LICENSE.omarchy](LICENSE.omarchy).

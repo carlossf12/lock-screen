@@ -6,9 +6,33 @@ Item {
 
   property url primarySource: ""
   property url fallbackSource: ""
+  property size primaryDecodeSize: Qt.size(0, 0)
   property bool primaryFailed: false
+  property string fit: "cover"
+  property string position: "center"
+  property bool blurEnabled: true
+  property real blurAmount: 0.46
 
-  readonly property url effectiveSource: primarySource && !primaryFailed ? primarySource : fallbackSource
+  readonly property bool usePrimary: primarySource.toString().length > 0 && !primaryFailed
+  readonly property url effectiveSource: usePrimary ? primarySource : fallbackSource
+  readonly property size decodeSize: usePrimary && primaryDecodeSize.width > 0 && primaryDecodeSize.height > 0
+    ? primaryDecodeSize
+    : Qt.size(width, height)
+  readonly property int wallpaperFillMode: fit === "contain"
+    ? Image.PreserveAspectFit
+    : Image.PreserveAspectCrop
+  readonly property int wallpaperHorizontalAlignment:
+    ["top-left", "left", "bottom-left"].indexOf(position) !== -1
+      ? Image.AlignLeft
+      : (["top-right", "right", "bottom-right"].indexOf(position) !== -1
+          ? Image.AlignRight
+          : Image.AlignHCenter)
+  readonly property int wallpaperVerticalAlignment:
+    ["top-left", "top", "top-right"].indexOf(position) !== -1
+      ? Image.AlignTop
+      : (["bottom-left", "bottom", "bottom-right"].indexOf(position) !== -1
+          ? Image.AlignBottom
+          : Image.AlignVCenter)
 
   onPrimarySourceChanged: primaryFailed = false
 
@@ -19,56 +43,34 @@ Item {
 
   Image {
     id: wallpaper
+    objectName: "wallpaper"
     anchors.fill: parent
-    source: root.effectiveSource
-    fillMode: Image.PreserveAspectCrop
+    source: root.decodeSize.width > 0 && root.decodeSize.height > 0 ? root.effectiveSource : ""
+    fillMode: root.wallpaperFillMode
+    horizontalAlignment: root.wallpaperHorizontalAlignment
+    verticalAlignment: root.wallpaperVerticalAlignment
+    clip: true
     asynchronous: true
     cache: true
-    sourceSize.width: width
-    sourceSize.height: height
+    sourceSize: root.decodeSize
     onStatusChanged: {
-      if (status === Image.Error && root.primarySource && !root.primaryFailed && root.primarySource !== root.fallbackSource)
+      if (status === Image.Error && root.usePrimary && root.primarySource !== root.fallbackSource)
         root.primaryFailed = true
     }
   }
 
   MultiEffect {
+    id: backgroundEffect
+    objectName: "backgroundEffect"
     anchors.fill: wallpaper
     source: wallpaper
     autoPaddingEnabled: false
-    blurEnabled: wallpaper.status === Image.Ready
-    blur: 0.46
+    blurEnabled: root.blurEnabled && wallpaper.status === Image.Ready
+    blur: root.blurAmount
     blurMax: 64
     blurMultiplier: 0.58
     brightness: -0.04
     contrast: -0.04
     saturation: 0.9
-  }
-
-  Rectangle {
-    anchors.fill: parent
-    color: Qt.rgba(0.02, 0.027, 0.043, 0.44)
-  }
-
-  Rectangle {
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.top: parent.top
-    height: parent.height * 0.34
-    gradient: Gradient {
-      GradientStop { position: 0.0; color: Qt.rgba(0.008, 0.012, 0.024, 0.6) }
-      GradientStop { position: 1.0; color: Qt.rgba(0.008, 0.012, 0.024, 0.0) }
-    }
-  }
-
-  Rectangle {
-    anchors.left: parent.left
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    height: parent.height * 0.42
-    gradient: Gradient {
-      GradientStop { position: 0.0; color: Qt.rgba(0.008, 0.012, 0.024, 0.0) }
-      GradientStop { position: 1.0; color: Qt.rgba(0.008, 0.012, 0.024, 0.7) }
-    }
   }
 }
