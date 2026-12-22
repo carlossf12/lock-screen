@@ -643,52 +643,14 @@ Item {
     }
   }
 
-  // The desktop background service already decodes and caches still wallpapers
-  // per output at physical screen size. Sharing that cache entry per output
-  // avoids decoding the wallpaper twice at startup and on theme changes, and
-  // avoids holding a second copy in RAM. Video posters, in-place overwrites,
-  // outputs without a desktop panel, and sessions without the background
-  // service keep the hidden preload so suspend-after-lock still draws frame 1.
-  readonly property var backgroundService: {
-    var _ = root.shell ? root.shell.services : null
-    return root.shell ? root.shell.serviceFor("omarchy.background") : null
-  }
+  // Third-party lock clones cannot access the desktop background service.
+  // Keep an independent asynchronous preload on every output instead.
   readonly property string lockWallpaperPath: videoBackground ? videoPosterPath : backgroundPath
   readonly property string lockWallpaperUrl: lockWallpaperPath && !Util.isVideoPath(lockWallpaperPath)
     ? Util.fileUrl(lockWallpaperPath) + "?lockv=" + backgroundVersion
     : ""
 
-  Connections {
-    target: root.backgroundService
-    function onDisplayedBackgroundChanged() {
-      root.refreshBackground()
-    }
-  }
-
-  function desktopStillEntry(screen) {
-    if (!screen || videoBackground || !backgroundPath) return null
-    if (!backgroundService || typeof backgroundService.stillCacheEntry !== "function") return null
-    return backgroundService.stillCacheEntry(screen, backgroundPath, backgroundSignature)
-  }
-
-  function desktopStillPending(screen) {
-    if (!screen || lockRequested || videoBackground || !backgroundPath) return false
-    if (!backgroundService || typeof backgroundService.stillPending !== "function") return false
-    if (readlinkProc.running) return true
-    return backgroundService.stillPending(screen, backgroundPath, backgroundSignature)
-  }
-
   function lockWallpaperRequest(screen, fallbackWidth, fallbackHeight) {
-    var entry = desktopStillEntry(screen)
-    if (entry) {
-      return {
-        version: entry.version,
-        versionPrefix: "v",
-        width: entry.width,
-        height: entry.height,
-        shared: true
-      }
-    }
     return {
       version: backgroundVersion,
       versionPrefix: "lockv",
@@ -703,11 +665,8 @@ Item {
 
     Image {
       required property var modelData
-      // Skip the hidden preload on outputs where the desktop background panel
-      // already owns this still (or is probing its native dimensions at startup).
-      readonly property bool desktopOwnsOutput: root.desktopStillEntry(modelData) !== null || root.desktopStillPending(modelData)
       visible: false
-      source: desktopOwnsOutput ? "" : root.lockWallpaperUrl
+      source: root.lockWallpaperUrl
       sourceSize.width: modelData.width
       sourceSize.height: modelData.height
       fillMode: Image.PreserveAspectCrop

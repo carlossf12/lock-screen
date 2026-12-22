@@ -1,6 +1,6 @@
 # Lock Screen
 
-Version 1.5.0
+Version 1.5.1
 
 A customizable Omarchy lock screen with secure authentication, multi-monitor
 support, and a visual wallpaper selector.
@@ -24,19 +24,20 @@ Historical validation: the public v1.4.0 release was tested with Omarchy
 4.0.3-1. This records that release's environment, not a permanent compatibility
 guarantee for later plugin or host versions.
 
-For v1.5.0, the approved minimum Omarchy host baseline is
-**4.6.1-1**. Earlier Omarchy versions are unsupported by v1.5.0. Later
+For v1.5.1, the approved minimum Omarchy host baseline is
+**4.6.1-1**. Earlier Omarchy versions are unsupported by v1.5.1. Later
 versions require a compatibility review and revalidation. Quickshell and
 the plugin system come from Omarchy.
 
-v1.5.0 consumes the host-provided `omarchy-hyprland-session-lock-stranded`
+v1.5.1 consumes the host-provided `omarchy-hyprland-session-lock-stranded`
 helper on PATH; it does not bundle the helper or provide a legacy recovery
-fallback. Do not activate v1.5.0 if that host dependency is missing.
+fallback. Do not activate v1.5.1 if that host dependency is missing.
 
 After a host update, compare `Service.qml` and its relative
-`FingerprintModel.js` dependency with the installed official files, review
-authentication, session-lock and recovery changes, and revalidate before
-claiming compatibility. Custom visuals remain outside Service.
+`FingerprintModel.js` dependency with the installed official files, accounting
+for the wallpaper preload difference described below. Review authentication,
+session-lock and recovery changes, and revalidate before claiming
+compatibility. Custom visuals remain outside Service.
 
 ## Installation
 
@@ -171,8 +172,8 @@ omarchy menu keybindings --print
 
 ## Updating
 
-Before updating from v1.4.0, verify Omarchy 4.6.1-1 or later has been reviewed
-for compatibility and confirm the official provider is available. The plugin
+Before updating from an earlier version, verify Omarchy 4.6.1-1 or later has
+been reviewed for compatibility and confirm the official provider is available. The plugin
 uses the supported Omarchy update mechanism. Ensure the target version is
 available on the public repository default branch; `omarchy plugin update`
 tracks that branch and requires a clean Git-managed plugin checkout. With the
@@ -240,7 +241,12 @@ them.
 This project is available under the [MIT License](LICENSE). The four bundled
 wallpaper images were generated specifically for this project.
 
-`Service.qml` and `FingerprintModel.js` are copied byte-for-byte from
-[Omarchy v4.6.1](https://github.com/omacom/omarchy/tree/v4.6.1/shell/plugins/lock)
-at `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`. Their copyright and permission
-notice are in [LICENSE.omarchy](LICENSE.omarchy).
+`Service.qml` is based on the official
+[Omarchy v4.6.1 lock service](https://github.com/omacom/omarchy/tree/v4.6.1/shell/plugins/lock)
+at `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`. The v1.5.1 compatibility
+exception (DEC-006) omits the restricted lookup of the desktop background
+service and uses independent,
+asynchronous wallpaper preloading per display. This compatibility exception
+does not change authentication, lock recovery, or unlock handling.
+`FingerprintModel.js` remains byte-for-byte identical to the upstream file.
+The upstream copyright and permission notice is in [LICENSE.omarchy](LICENSE.omarchy).

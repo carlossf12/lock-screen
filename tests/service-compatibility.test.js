@@ -7,10 +7,13 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { source, objectBody, makeHarness } = require('./helpers/service-harness');
 
-test('Service matches the approved official 4.6.1-1 byte contract', () => {
+test('Service outside the wallpaper exception matches the official 4.6.1-1 byte contract', () => {
   const bytes = fs.readFileSync(path.join(__dirname, '../Service.qml'));
-  assert.equal(createHash('sha256').update(bytes).digest('hex'),
-    '62ee28db8469fe7e57d0b2f950077c483778416402a2ff0d2c06c3c8bf06fe3c');
+  const start = bytes.indexOf('  // Third-party lock clones cannot access');
+  const end = bytes.indexOf('  Timer {\n    id: fingerprintRetryTimer', start);
+  assert.ok(start >= 0 && end > start, 'wallpaper exception boundaries must exist');
+  assert.equal(createHash('sha256').update(Buffer.concat([bytes.subarray(0, start), bytes.subarray(end)])).digest('hex'),
+    '965132b4c45db8972df38ff8fe2fd40ad2cfcf1670dc73bd18db6804404af472');
 });
 
 const states = [
@@ -275,15 +278,6 @@ test('sleep discards a stale fingerprint conversation and bounds the retry durin
   assert.equal(h.root.fingerprintUnreachedStreak, 1);
   assert.equal(h.scope.fingerprintRetryTimer.interval, 1000);
   assert.equal(h.calls.includes('unlocked'), false);
-});
-
-test('wallpaper request uses the desktop cache when present, and local version and dimensions otherwise', () => {
-  const h = makeHarness({ backgroundVersion: 9 });
-  assert.deepEqual({ ...h.root.lockWallpaperRequest({}, 400, 300) },
-    { version: 9, versionPrefix: 'lockv', width: 400, height: 300, shared: false });
-  h.root.desktopStillEntry = () => ({ version: 7, width: 1200, height: 900 });
-  assert.deepEqual({ ...h.root.lockWallpaperRequest({}, 400, 300) },
-    { version: 7, versionPrefix: 'v', width: 1200, height: 900, shared: true });
 });
 
 test('both official surfaces pass the view contract, but the built-in Preview has no input handlers', () => {
