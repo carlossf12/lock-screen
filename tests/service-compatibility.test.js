@@ -7,8 +7,20 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { source, objectBody, makeHarness } = require('./helpers/service-harness');
 
-test('Service outside the wallpaper exception matches the official 4.6.1-1 byte contract', () => {
-  const bytes = fs.readFileSync(path.join(__dirname, '../Service.qml'));
+test('Service outside the wallpaper and approved idle exceptions matches official 4.6.1-1', () => {
+  let service = fs.readFileSync(path.join(__dirname, '../Service.qml'), 'utf8');
+  const guard = '      if (!lockIdleMonitor.isIdle) return\n';
+  const active = '      if (!root.lockRequested) return\n' +
+    '      if (isIdle) {\n' +
+    '        if (!root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()\n' +
+    '      } else if (root.fingerprintPaused) {\n' +
+    '        root.runWake()\n' +
+    '      }';
+  assert.equal(service.split(guard).length, 2, 'exactly one idle guard');
+  assert.equal(service.split(active).length, 2, 'exactly one active transition');
+  service = service.replace(guard, '').replace(active,
+    '      if (isIdle && root.lockRequested && !root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()');
+  const bytes = Buffer.from(service);
   const start = bytes.indexOf('  // Third-party lock clones cannot access');
   const end = bytes.indexOf('  Timer {\n    id: fingerprintRetryTimer', start);
   assert.ok(start >= 0 && end > start, 'wallpaper exception boundaries must exist');

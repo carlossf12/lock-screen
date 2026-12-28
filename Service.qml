@@ -828,6 +828,7 @@ Item {
         root.armBlankTimer(resumeMs)
         return
       }
+      if (!lockIdleMonitor.isIdle) return
       // Only a password check in flight should hold the display up. The
       // fingerprint PAM stays armed for the whole lock, so gating on
       // `authenticating` here would keep the panel lit until unlock.
@@ -845,7 +846,12 @@ Item {
     timeout: idleBlankTimer.idleMs / 1000
     respectInhibitors: false
     onIsIdleChanged: {
-      if (isIdle && root.lockRequested && !root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()
+      if (!root.lockRequested) return
+      if (isIdle) {
+        if (!root.authenticatingPassword && !idleBlankTimer.running) root.runBlank()
+      } else if (root.fingerprintPaused) {
+        root.runWake()
+      }
     }
   }
 

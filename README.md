@@ -1,6 +1,6 @@
 # Lock Screen
 
-Version 1.5.1
+Version 1.5.2
 
 A customizable Omarchy lock screen with secure authentication, multi-monitor
 support, and a visual wallpaper selector.
@@ -24,14 +24,14 @@ Historical validation: the public v1.4.0 release was tested with Omarchy
 4.0.3-1. This records that release's environment, not a permanent compatibility
 guarantee for later plugin or host versions.
 
-For v1.5.1, the approved minimum Omarchy host baseline is
-**4.6.1-1**. Earlier Omarchy versions are unsupported by v1.5.1. Later
+For v1.5.2, the approved minimum Omarchy host baseline is
+**4.6.1-1**. Earlier Omarchy versions are unsupported by v1.5.2. Later
 versions require a compatibility review and revalidation. Quickshell and
 the plugin system come from Omarchy.
 
-v1.5.1 consumes the host-provided `omarchy-hyprland-session-lock-stranded`
+v1.5.2 consumes the host-provided `omarchy-hyprland-session-lock-stranded`
 helper on PATH; it does not bundle the helper or provide a legacy recovery
-fallback. Do not activate v1.5.1 if that host dependency is missing.
+fallback. Do not activate v1.5.2 if that host dependency is missing.
 
 After a host update, compare `Service.qml` and its relative
 `FingerprintModel.js` dependency with the installed official files, accounting
@@ -172,6 +172,10 @@ omarchy menu keybindings --print
 
 ## Updating
 
+v1.5.2 keeps the plugin ID `carlossf12.lock-screen` and the existing
+preferences file. The update requires no ID change or manual transfer of
+preferences.
+
 Before updating from an earlier version, verify Omarchy 4.6.1-1 or later has
 been reviewed for compatibility and confirm the official provider is available. The plugin
 uses the supported Omarchy update mechanism. Ensure the target version is
@@ -230,10 +234,15 @@ runtime configuration at `~/.config/omarchy/carlossf12.lock-screen.json`.
 
 ## Validation limits
 
-Fingerprint compatibility follows the official host service. Fingerprint
-authentication, forced recovery, and suspend/resume were not operationally
-validated on the development host. Check host capabilities before relying on
-them.
+One supervised lock and unlock cycle on Omarchy 4.6.3-1 checked two
+displays. Both stayed visible during pointer activity, turned off during
+inactivity, and woke before password unlock. The official lock, the installed
+checkout, and the original configuration were restored and verified.
+
+Physical fingerprint wake was not testable on that host. The internal wake
+path and the time from password submission to unlock were not measured.
+Forced recovery and suspend/resume were outside the test scope. Results
+apply to the tested setup. Revalidate on other host configurations.
 
 
 ## License
@@ -242,11 +251,17 @@ This project is available under the [MIT License](LICENSE). The four bundled
 wallpaper images were generated specifically for this project.
 
 `Service.qml` is based on the official
-[Omarchy v4.6.1 lock service](https://github.com/omacom/omarchy/tree/v4.6.1/shell/plugins/lock)
-at `9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c`. The v1.5.1 compatibility
-exception (DEC-006) omits the restricted lookup of the desktop background
-service and uses independent,
-asynchronous wallpaper preloading per display. This compatibility exception
-does not change authentication, lock recovery, or unlock handling.
+[Omarchy v4.6.1 lock service](https://github.com/omacom/omarchy/blob/9cf54d3968224fa84cb3e8e8c326b62a0f6f4a6c/shell/plugins/lock/Service.qml).
+The compatibility exception (DEC-006) omits the restricted desktop background
+service lookup and uses independent asynchronous wallpaper preloading per display.
+
+Lock Screen v1.5.2 incorporates two changes from the official
+[Omarchy v4.6.3 lock service](https://github.com/omacom/omarchy/blob/470ba00c2fc246eaa5903863d9a81c48225687e1/shell/plugins/lock/Service.qml).
+The blank timer checks for activity before turning off the display, and activity
+during a lock calls `runWake()` when the fingerprint reader is paused.
+Authentication, lock recovery, and immediate unlock handling are preserved.
+Omarchy 4.6.1-1 remains the approved minimum. Isolated tests cover both
+changes using simulated timers and authentication state.
+
 `FingerprintModel.js` remains byte-for-byte identical to the upstream file.
 The upstream copyright and permission notice is in [LICENSE.omarchy](LICENSE.omarchy).
